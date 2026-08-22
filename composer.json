@@ -54,6 +54,7 @@
             "@php -l src/Concerns/MigratesPhpStan.php",
             "@php -l src/Concerns/RunsMagoProcesses.php",
             "@php -l resources/laravel-model-metadata.php",
+            "@php -l resources/laravel-facade-aliases.php",
             "@php -l tests/run.php",
             "@php -l tests/Support.php",
             "@php -l tests/CommandsTest.php",

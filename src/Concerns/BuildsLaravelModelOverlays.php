@@ -6,6 +6,97 @@ namespace Laramago\Concerns;
 
 trait BuildsLaravelModelOverlays
 {
+    /**
+     * The framework's alias list as of Laravel 12, used only when the application cannot be booted.
+     *
+     * Kept because a static-analysis run has to work in environments where booting is not possible - no
+     * `.env`, no database - and a missing stub makes a bare `Cache::get()` unresolvable rather than merely
+     * less precise. It is deliberately not the source of truth: see {@see laravelFacadeAliases()}.
+     *
+     * @var array<string, class-string>
+     */
+    private const array FALLBACK_FACADE_ALIASES = [
+        'App' => 'Illuminate\\Support\\Facades\\App',
+        'Arr' => 'Illuminate\\Support\\Arr',
+        'Artisan' => 'Illuminate\\Support\\Facades\\Artisan',
+        'Auth' => 'Illuminate\\Support\\Facades\\Auth',
+        'Blade' => 'Illuminate\\Support\\Facades\\Blade',
+        'Cache' => 'Illuminate\\Support\\Facades\\Cache',
+        'Config' => 'Illuminate\\Support\\Facades\\Config',
+        'Cookie' => 'Illuminate\\Support\\Facades\\Cookie',
+        'Crypt' => 'Illuminate\\Support\\Facades\\Crypt',
+        'Date' => 'Illuminate\\Support\\Facades\\Date',
+        'DB' => 'Illuminate\\Support\\Facades\\DB',
+        'Event' => 'Illuminate\\Support\\Facades\\Event',
+        'File' => 'Illuminate\\Support\\Facades\\File',
+        'Gate' => 'Illuminate\\Support\\Facades\\Gate',
+        'Hash' => 'Illuminate\\Support\\Facades\\Hash',
+        'Http' => 'Illuminate\\Support\\Facades\\Http',
+        'Lang' => 'Illuminate\\Support\\Facades\\Lang',
+        'Log' => 'Illuminate\\Support\\Facades\\Log',
+        'Mail' => 'Illuminate\\Support\\Facades\\Mail',
+        'Notification' => 'Illuminate\\Support\\Facades\\Notification',
+        'Password' => 'Illuminate\\Support\\Facades\\Password',
+        'Process' => 'Illuminate\\Support\\Facades\\Process',
+        'Queue' => 'Illuminate\\Support\\Facades\\Queue',
+        'RateLimiter' => 'Illuminate\\Support\\Facades\\RateLimiter',
+        'Redirect' => 'Illuminate\\Support\\Facades\\Redirect',
+        'Request' => 'Illuminate\\Support\\Facades\\Request',
+        'Response' => 'Illuminate\\Support\\Facades\\Response',
+        'Route' => 'Illuminate\\Support\\Facades\\Route',
+        'Schedule' => 'Illuminate\\Support\\Facades\\Schedule',
+        'Schema' => 'Illuminate\\Support\\Facades\\Schema',
+        'Session' => 'Illuminate\\Support\\Facades\\Session',
+        'Storage' => 'Illuminate\\Support\\Facades\\Storage',
+        'Str' => 'Illuminate\\Support\\Str',
+        'URL' => 'Illuminate\\Support\\Facades\\URL',
+        'Validator' => 'Illuminate\\Support\\Facades\\Validator',
+        'View' => 'Illuminate\\Support\\Facades\\View',
+    ];
+
+    /**
+     * The application's own facade alias map, falling back to the bundled list.
+     *
+     * Derived by booting the project, because that is the only place both halves are visible: the installed
+     * framework's `Facade::defaultAliases()`, which tracks the Laravel version rather than drifting from a
+     * list baked in here, and `config('app.aliases')`, which no bundled list can know. On one real
+     * application the second half is nine entries on top of the framework's forty-six.
+     *
+     * @return array<string, class-string>
+     */
+    private function laravelFacadeAliases(string $projectRoot): array
+    {
+        $result = $this->capture([
+            PHP_BINARY,
+            dirname(__DIR__, 2) . '/resources/laravel-facade-aliases.php',
+            $projectRoot,
+        ], $projectRoot);
+
+        if ($result['exitCode'] !== 0) {
+            return self::FALLBACK_FACADE_ALIASES;
+        }
+
+        try {
+            $decoded = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return self::FALLBACK_FACADE_ALIASES;
+        }
+
+        if (! is_array($decoded) || $decoded === []) {
+            return self::FALLBACK_FACADE_ALIASES;
+        }
+
+        $aliases = [];
+
+        foreach ($decoded as $alias => $target) {
+            if (is_string($alias) && is_string($target) && $alias !== '' && $target !== '') {
+                $aliases[$alias] = $target;
+            }
+        }
+
+        return $aliases === [] ? self::FALLBACK_FACADE_ALIASES : $aliases;
+    }
+
     private function laravelModelSubstitutions(string $projectRoot, array $arguments): array
     {
         if (in_array('--no-laravel-model-overlays', $arguments, true)) {
@@ -253,44 +344,7 @@ trait BuildsLaravelModelOverlays
             $this->removeDirectory($symbolDirectory);
         }
 
-        $aliases = [
-            'App' => 'Illuminate\\Support\\Facades\\App',
-            'Arr' => 'Illuminate\\Support\\Arr',
-            'Artisan' => 'Illuminate\\Support\\Facades\\Artisan',
-            'Auth' => 'Illuminate\\Support\\Facades\\Auth',
-            'Blade' => 'Illuminate\\Support\\Facades\\Blade',
-            'Cache' => 'Illuminate\\Support\\Facades\\Cache',
-            'Config' => 'Illuminate\\Support\\Facades\\Config',
-            'Cookie' => 'Illuminate\\Support\\Facades\\Cookie',
-            'Crypt' => 'Illuminate\\Support\\Facades\\Crypt',
-            'Date' => 'Illuminate\\Support\\Facades\\Date',
-            'DB' => 'Illuminate\\Support\\Facades\\DB',
-            'Event' => 'Illuminate\\Support\\Facades\\Event',
-            'File' => 'Illuminate\\Support\\Facades\\File',
-            'Gate' => 'Illuminate\\Support\\Facades\\Gate',
-            'Hash' => 'Illuminate\\Support\\Facades\\Hash',
-            'Http' => 'Illuminate\\Support\\Facades\\Http',
-            'Lang' => 'Illuminate\\Support\\Facades\\Lang',
-            'Log' => 'Illuminate\\Support\\Facades\\Log',
-            'Mail' => 'Illuminate\\Support\\Facades\\Mail',
-            'Notification' => 'Illuminate\\Support\\Facades\\Notification',
-            'Password' => 'Illuminate\\Support\\Facades\\Password',
-            'Process' => 'Illuminate\\Support\\Facades\\Process',
-            'Queue' => 'Illuminate\\Support\\Facades\\Queue',
-            'RateLimiter' => 'Illuminate\\Support\\Facades\\RateLimiter',
-            'Redirect' => 'Illuminate\\Support\\Facades\\Redirect',
-            'Request' => 'Illuminate\\Support\\Facades\\Request',
-            'Response' => 'Illuminate\\Support\\Facades\\Response',
-            'Route' => 'Illuminate\\Support\\Facades\\Route',
-            'Schedule' => 'Illuminate\\Support\\Facades\\Schedule',
-            'Schema' => 'Illuminate\\Support\\Facades\\Schema',
-            'Session' => 'Illuminate\\Support\\Facades\\Session',
-            'Storage' => 'Illuminate\\Support\\Facades\\Storage',
-            'Str' => 'Illuminate\\Support\\Str',
-            'URL' => 'Illuminate\\Support\\Facades\\URL',
-            'Validator' => 'Illuminate\\Support\\Facades\\Validator',
-            'View' => 'Illuminate\\Support\\Facades\\View',
-        ];
+        $aliases = $this->laravelFacadeAliases($projectRoot);
 
         $written = 0;
 
