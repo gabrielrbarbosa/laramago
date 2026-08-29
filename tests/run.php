@@ -12,6 +12,7 @@ require_once __DIR__ . '/Overlays/PragmaAndHelperOverlaysTest.php';
 require_once __DIR__ . '/Overlays/DynamicMemberOverlaysTest.php';
 require_once __DIR__ . '/Overlays/ClassResolutionOverlaysTest.php';
 require_once __DIR__ . '/Overlays/LaravelMetadataAndFrameworkOverlaysTest.php';
+require_once __DIR__ . '/Overlays/AnalyzerPluginTest.php';
 
 $testFiles = [
     __DIR__ . '/CommandsTest.php',
@@ -19,6 +20,7 @@ $testFiles = [
     __DIR__ . '/Overlays/DynamicMemberOverlaysTest.php',
     __DIR__ . '/Overlays/ClassResolutionOverlaysTest.php',
     __DIR__ . '/Overlays/LaravelMetadataAndFrameworkOverlaysTest.php',
+    __DIR__ . '/Overlays/AnalyzerPluginTest.php',
 ];
 $definedTests = [];
 
@@ -156,6 +158,8 @@ testTraitSelfCallOverlayGeneration($project, $root);
 testLaravelMetadataInferenceHelpers($root);
 testModelDocblockIncludesLaravelMagic($root);
 testLaravelFrameworkOverlayGeneration($project, $root);
+testRuntimeConfigCarriesTheAnalyzerPlugin($project, $root);
+testAnalyzerPluginStandsDownWhenItCannotRun($project, $root);
 
 cleanup($project);
 echo "OK\n";

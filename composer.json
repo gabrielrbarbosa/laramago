@@ -54,6 +54,7 @@
             "@php -l src/Concerns/MigratesPhpStan.php",
             "@php -l src/Concerns/RunsMagoProcesses.php",
             "@php -l resources/laravel-model-metadata.php",
+            "@php -l resources/laravel-analyzer-plugin.php",
             "@php -l tests/run.php",
             "@php -l tests/Support.php",
             "@php -l tests/CommandsTest.php",
@@ -61,7 +62,8 @@
             "@php -l tests/Overlays/PragmaAndHelperOverlaysTest.php",
             "@php -l tests/Overlays/DynamicMemberOverlaysTest.php",
             "@php -l tests/Overlays/ClassResolutionOverlaysTest.php",
-            "@php -l tests/Overlays/LaravelMetadataAndFrameworkOverlaysTest.php"
+            "@php -l tests/Overlays/LaravelMetadataAndFrameworkOverlaysTest.php",
+            "@php -l tests/Overlays/AnalyzerPluginTest.php"
         ]
     },
     "config": {

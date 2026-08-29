@@ -263,6 +263,39 @@ TOML;
         return true;
     }
 
+    /**
+     * The analyzer extension carrying return types Laravel's own signatures cannot express.
+     *
+     * Runtime config only: the path is absolute and points inside the installed package, which has no place in
+     * the project config a user commits. Empty when the script is missing, so a partial install degrades to the
+     * analysis it would have had rather than failing to start; the script itself stands down on a Mago too old
+     * to have the plugin API.
+     */
+    private function renderAnalyzerPluginBlock(): string
+    {
+        $plugin = dirname(__DIR__, 2) . '/resources/laravel-analyzer-plugin.php';
+
+        if (! is_file($plugin)) {
+            return '';
+        }
+
+        $php = $this->tomlStringLiteral(PHP_BINARY);
+        $script = $this->tomlStringLiteral($plugin);
+
+        return <<<TOML
+
+[extension-hosts.laramago]
+enabled = true
+command = [{$php}, {$script}]
+workers = 1
+TOML;
+    }
+
+    private function tomlStringLiteral(string $value): string
+    {
+        return '"' . str_replace(['\\', '"'], ['\\\\', '\\"'], $value) . '"';
+    }
+
     private function renderRuntimeConfig(string $phpVersion, array $sourcePaths, array $includes, array $excludes, array $arguments = [], array $frameworkOverlayIgnoredCodes = [], array $projectAnalyzerIgnores = []): string
     {
         $paths = $this->tomlArray($sourcePaths);
@@ -273,6 +306,7 @@ TOML;
             $this->runtimeAnalyzerIgnores($arguments, $frameworkOverlayIgnoredCodes),
         )));
         $findUnusedDefinitions = in_array('--find-unused-definitions', $arguments, true) ? 'true' : 'false';
+        $analyzerPlugin = $this->renderAnalyzerPluginBlock();
 
         return <<<TOML
 version = "1"
@@ -329,6 +363,7 @@ strict-list-index-checks = false
 no-boolean-literal-comparison = false
 check-missing-type-hints = true
 register-super-globals = true
+{$analyzerPlugin}
 TOML;
     }
 
