@@ -151,6 +151,7 @@ PHP;
         '@method static self findOrFail(mixed $id, array|string $columns = ["*"])',
         '@method static \\Illuminate\\Database\\Eloquent\\Collection get(array|string $columns = ["*"])',
         '@method static \\Illuminate\\Support\\Collection pluck(string $column, mixed $key = null)',
+        '@method static \\Illuminate\\Support\\LazyCollection cursor()',
         '@method static bool exists()',
         '@method static bool insert(array $values)',
         '@method \\Laravel\\Sanctum\\NewAccessToken createToken(string $name, array $abilities = ["*"], ?\\DateTimeInterface $expiresAt = null)',
@@ -1282,7 +1283,7 @@ PHP);
     }
 
     if (! is_string($hasFactoryOverlay)
-        || ! str_contains($hasFactoryOverlay, '@template TFactory of \\Illuminate\\Database\\Eloquent\\Factories\\Factory|null')
+        || ! str_contains($hasFactoryOverlay, '@template TFactory of \\Illuminate\\Database\\Eloquent\\Factories\\Factory|null = \\Illuminate\\Database\\Eloquent\\Factories\\Factory<\\Illuminate\\Database\\Eloquent\\Model>')
         || ! str_contains($hasFactoryOverlay, '@return \\Illuminate\\Database\\Eloquent\\Factories\\Factory<static>')) {
         fail('HasFactory overlay did not expose a generic static model factory return type');
     }

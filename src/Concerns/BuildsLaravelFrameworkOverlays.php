@@ -1767,7 +1767,7 @@ PHP;
 namespace Illuminate\Database\Eloquent\Factories;
 
 /**
- * @template TFactory of \Illuminate\Database\Eloquent\Factories\Factory|null
+ * @template TFactory of \Illuminate\Database\Eloquent\Factories\Factory|null = \Illuminate\Database\Eloquent\Factories\Factory<\Illuminate\Database\Eloquent\Model>
  */
 trait HasFactory
 {

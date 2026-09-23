@@ -4,6 +4,8 @@
 
 - Raised the minimum Mago runtime to 1.50.
 - Added a Mago analyzer extension for concrete `app(Foo::class)` and `resolve(Foo::class)` return types.
+- Corrected generated Eloquent `cursor()` annotations to reference `Illuminate\\Support\\LazyCollection`.
+- Gave the generated `HasFactory` template a default so models can use the trait without explicit template arguments.
 
 ## v0.2.6
 
