@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Raised the minimum Mago runtime to 1.50.
+- Added a Mago analyzer extension for concrete `app(Foo::class)` and `resolve(Foo::class)` return types.
+
 ## v0.2.6
 
 - Accepted Larastan-style `HasFactory<UserFactory>` trait annotations by making the generated HasFactory overlay generic.

@@ -81,6 +81,7 @@ TOML;
 
         $this->ensureDirectory(dirname($runtimeConfigPath));
         file_put_contents($runtimeConfigPath, $this->renderRuntimeConfig(
+            $projectRoot,
             $values['phpVersion'],
             $values['paths'],
             $includes,
@@ -263,7 +264,7 @@ TOML;
         return true;
     }
 
-    private function renderRuntimeConfig(string $phpVersion, array $sourcePaths, array $includes, array $excludes, array $arguments = [], array $frameworkOverlayIgnoredCodes = [], array $projectAnalyzerIgnores = []): string
+    private function renderRuntimeConfig(string $projectRoot, string $phpVersion, array $sourcePaths, array $includes, array $excludes, array $arguments = [], array $frameworkOverlayIgnoredCodes = [], array $projectAnalyzerIgnores = []): string
     {
         $paths = $this->tomlArray($sourcePaths);
         $includesValue = $this->tomlArray($includes);
@@ -273,6 +274,8 @@ TOML;
             $this->runtimeAnalyzerIgnores($arguments, $frameworkOverlayIgnoredCodes),
         )));
         $findUnusedDefinitions = in_array('--find-unused-definitions', $arguments, true) ? 'true' : 'false';
+        $extensionCommand = $this->tomlArray([PHP_BINARY, dirname(__DIR__, 2) . '/bin/laramago-extension']);
+        $extensionWorkingDirectory = json_encode($projectRoot, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
         return <<<TOML
 version = "1"
@@ -329,6 +332,10 @@ strict-list-index-checks = false
 no-boolean-literal-comparison = false
 check-missing-type-hints = true
 register-super-globals = true
+
+[extension-hosts.laramago]
+command = {$extensionCommand}
+working-directory = {$extensionWorkingDirectory}
 TOML;
     }
 

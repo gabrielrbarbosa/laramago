@@ -28,9 +28,10 @@ The gap is mostly Laravel framework magic, Eloquent metadata, PHPStan pragma com
 
 ## Status
 
-Mago 1.30 does not expose a Composer-loaded analyzer extension API equivalent to PHPStan's extension system. That means Laramago is not a direct port of every Larastan internal rule. Instead, it provides the production-safe replacement layer that can be built on top of Mago today:
+Laramago requires Mago 1.50 or newer. It uses Mago's PHP extension SDK for analyzer behavior that can be supplied directly, while continuing to generate overlays for Laravel conventions that are not yet covered by its plugin:
 
 - a Laravel-oriented runtime Mago preset managed by Laramago;
+- a Mago analyzer plugin that resolves `app(Foo::class)` and `resolve(Foo::class)` to `Foo` when the class is known;
 - generated Eloquent PHPDoc overlays from real application model metadata;
 - generated Laravel framework overlays for application-specific auth model types;
 - generated symbol stubs for excluded legacy application paths, so references stay resolvable without analyzing those files;
@@ -39,7 +40,7 @@ Mago 1.30 does not expose a Composer-loaded analyzer extension API equivalent to
 - baseline usage for existing applications that still have analyzer debt or want to migrate gradually;
 - path translation so diagnostics point back to application files instead of generated cache files;
 - Composer commands that can replace existing `phpstan` scripts;
-- a small public surface that can absorb native Mago extension hooks when Mago exposes them.
+- a package-owned extension worker started by Laramago's generated runtime config.
 
 See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
@@ -49,7 +50,7 @@ See [CHANGELOG.md](CHANGELOG.md) for release notes.
 composer require --dev laramago/laramago
 ```
 
-Laramago requires PHP 8.3 or newer, declares Laravel 13 compatibility through `illuminate/support:^13.0`, and installs `carthage-software/mago` as its analyzer runtime.
+Laramago requires PHP 8.3 or newer, declares Laravel 13 compatibility through `illuminate/support:^13.0`, and installs `carthage-software/mago:^1.50` as its analyzer runtime.
 
 ## Quick Start
 
@@ -214,12 +215,13 @@ The committed `mago.toml` should stay small and project-specific:
 Laramago owns Laravel integration, not your project's strictness level. During `analyze`, `baseline`, and `verify-baseline`, it generates `.laramago/cache/mago.toml` with:
 
 - Laravel linter integration enabled;
+- a Laramago extension host for Laravel container helper return types;
 - Pint-compatible formatter defaults;
 - analyzer settings suitable for Laravel applications, including Laravel dynamic-data compatibility ignores for mixed request, model, collection, and payload flows, with unused-definition checks disabled unless `--find-unused-definitions` is passed;
 - excluded-path symbol stubs added to runtime includes when project excludes are present;
 - the project source settings copied from the committed `mago.toml`.
 
-Laramago's default analyzer profile intentionally suppresses Laravel dynamic-data diagnostics that Mago cannot model without framework-specific analyzer extensions yet, while keeping concrete type mismatches and control-flow issues visible. It also leaves unused-definition detection off by default for PHPStan/Larastan parity. Use `laramago-analyzer-baseline.toml`, `--find-unused-definitions`, project `mago.toml` settings, or Mago flags such as `--minimum-fail-level` and `--minimum-report-level` for project-specific debt that is outside the shared Laravel compatibility profile.
+Laramago's default analyzer profile intentionally suppresses Laravel dynamic-data diagnostics that its current plugin and overlays cannot model yet, while keeping concrete type mismatches and control-flow issues visible. It also leaves unused-definition detection off by default for PHPStan/Larastan parity. Use `laramago-analyzer-baseline.toml`, `--find-unused-definitions`, project `mago.toml` settings, or Mago flags such as `--minimum-fail-level` and `--minimum-report-level` for project-specific debt that is outside the shared Laravel compatibility profile.
 
 The `--phpstan-level` option is an explicit migration preset for projects that previously used a PHPStan/Larastan level gate. It is opt-in so Laramago stays level agnostic for new projects and stricter teams. `--phpstan-level=max` follows PHPStan's highest level, while running without `--phpstan-level` keeps Mago's native strictness.
 
@@ -227,11 +229,9 @@ You can pass additional Mago flags directly through `laramago analyze`.
 
 ## Current Limits
 
-Laramago is built around Mago 1.30. Until Mago exposes a native analyzer extension API, some Larastan behaviors cannot be reproduced exactly. The most important compatibility layer today is Eloquent model metadata, which Laramago handles through generated overlays.
+Laramago's extension currently provides container helper return types. Eloquent model metadata, relationship behavior, and many other Laravel conventions still use generated overlays.
 
-Mago issue [#885](https://github.com/carthage-software/mago/issues/885) tracks native analyzer support for Eloquent scopes, relationship queries, dynamic where methods, and relationship properties. Those are core Laramago compatibility targets today; when they land in Mago itself, Laramago can retire the matching overlay code and delegate to native analyzer behavior.
-
-When Mago adds native extension points, Laramago should move Laravel-specific analyzer logic from generated overlays into first-class analyzer plugins.
+The [Mago extension API](https://mago.carthage.software/main/en/extensions/overview/) provides hooks for return types, properties, and other framework facts. Laramago can move more overlay behavior into its plugin as those integrations are implemented and verified.
 
 ## License
 

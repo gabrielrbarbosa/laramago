@@ -17,7 +17,7 @@
     },
     "require": {
         "php": "^8.3",
-        "carthage-software/mago": "^1.30",
+        "carthage-software/mago": "^1.50",
         "illuminate/support": "^13.0"
     },
     "autoload": {
@@ -53,6 +53,10 @@
             "@php -l src/Concerns/BuildsSourceCompatibilityOverlays.php",
             "@php -l src/Concerns/MigratesPhpStan.php",
             "@php -l src/Concerns/RunsMagoProcesses.php",
+            "@php -l src/Mago/LaravelExtension.php",
+            "@php -l src/Mago/LaravelPlugin.php",
+            "@php -l src/Mago/ContainerReturnTypeProvider.php",
+            "@php -l bin/laramago-extension",
             "@php -l resources/laravel-model-metadata.php",
             "@php -l tests/run.php",
             "@php -l tests/Support.php",

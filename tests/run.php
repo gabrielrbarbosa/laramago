@@ -121,6 +121,7 @@ testCodesCommandDoesNotRequireConfiguredSources($project, $binary);
 testStdinInputDoesNotRequireConfiguredSources($project, $root);
 testStagedInputDoesNotRequireConfiguredSources($project, $root);
 testPhpStanLevelAnalyzeRunsEndToEnd($project, $binary);
+testLaravelContainerReturnTypeExtension($binary);
 testAnalyzeReportsMissingTypeHints($project, $binary);
 testPhpStanPragmaOverlayGeneration($project, $root);
 testLaravelPaginatorReturnDocblockOverlayGeneration($root);

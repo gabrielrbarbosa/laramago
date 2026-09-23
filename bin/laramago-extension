@@ -1,0 +1,14 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+$autoload = __DIR__ . '/../vendor/autoload.php';
+
+if (! is_file($autoload)) {
+    $autoload = getcwd() . '/vendor/autoload.php';
+}
+
+require $autoload;
+
+(new Mago\Sdk\Worker(Laramago\Mago\LaravelExtension::create()))->run();

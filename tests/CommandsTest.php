@@ -201,6 +201,10 @@ TOML);
         fail('runtime config should enforce missing parameter and return type hints');
     }
 
+    if (! str_contains($config, '[extension-hosts.laramago]') || ! str_contains($config, 'bin/laramago-extension') || ! str_contains($config, 'working-directory = "' . $project . '"')) {
+        fail('runtime config did not enable the Laramago extension worker');
+    }
+
     if (! str_contains($config, '"invalid-return-statement"') || ! str_contains($config, '{ code = "nullable-return-statement", in = "app/" }')) {
         fail('runtime config did not preserve project analyzer ignores');
     }
@@ -321,7 +325,7 @@ function testNativeMagoBinaryIsPreferred(string $project, string $root): void
 {
     require_once $root . '/src/Application.php';
 
-    $nativeDirectory = $project . '/vendor/carthage-software/mago/composer/bin/1.30.0/mago-1.30.0-x86_64-unknown-linux-gnu';
+    $nativeDirectory = $project . '/vendor/carthage-software/mago/composer/bin/1.50.0/mago-1.50.0-x86_64-unknown-linux-gnu';
     $proxyDirectory = $project . '/vendor/bin';
     mkdir($nativeDirectory, 0777, true);
     mkdir($proxyDirectory, 0777, true);
@@ -343,7 +347,7 @@ function testMagoProxyMaterializesNativeBinaryBeforeUse(string $project, string 
 {
     require_once $root . '/src/Application.php';
 
-    $nativeDirectory = $project . '/vendor/carthage-software/mago/composer/bin/1.30.0/mago-1.30.0-x86_64-unknown-linux-gnu';
+    $nativeDirectory = $project . '/vendor/carthage-software/mago/composer/bin/1.50.0/mago-1.50.0-x86_64-unknown-linux-gnu';
     $proxyDirectory = $project . '/vendor/bin';
     $nativeBinary = $nativeDirectory . '/mago';
     if (! is_dir($proxyDirectory)) {
@@ -362,9 +366,9 @@ if (\$argv[1] !== '--version') {
 fwrite(STDERR, str_repeat('download progress ', 8192));
 \$nativeDirectory = '{$nativeDirectory}';
 mkdir(\$nativeDirectory, 0777, true);
-file_put_contents(\$nativeDirectory . '/mago', "#!/bin/sh\nprintf 'mago 1.30.0\n'");
+file_put_contents(\$nativeDirectory . '/mago', "#!/bin/sh\nprintf 'mago 1.50.0\n'");
 chmod(\$nativeDirectory . '/mago', 0755);
-echo "mago 1.30.0\n";
+echo "mago 1.50.0\n";
 PHP);
     chmod($proxyDirectory . '/mago', 0755);
 
@@ -1380,5 +1384,43 @@ PHP);
 
     if ($result['exitCode'] === 0 || ! str_contains($result['output'], 'missing-parameter-type') || ! str_contains($result['output'], 'missing-return-type')) {
         fail('analysis should report missing parameter and return type hints');
+    }
+}
+
+function testLaravelContainerReturnTypeExtension(string $binary): void
+{
+    $fixture = sys_get_temp_dir() . '/laramago-extension-test-' . bin2hex(random_bytes(4));
+    mkdir($fixture . '/app', 0777, true);
+
+    file_put_contents($fixture . '/mago.toml', <<<'TOML'
+version = "1"
+php-version = "8.3.0"
+
+[source]
+workspace = "."
+paths = ["app"]
+includes = []
+excludes = []
+TOML);
+
+    file_put_contents($fixture . '/app/Container.php', <<<'PHP'
+<?php
+
+function app(?string $abstract = null): mixed { return new stdClass(); }
+function resolve(string $abstract): mixed { return new stdClass(); }
+
+class Service {}
+class Other {}
+
+function validApp(): Service { return app(Service::class); }
+function invalidApp(): Other { return app(Service::class); }
+function invalidResolve(): Other { return resolve(Service::class); }
+PHP);
+
+    $result = captureRun([PHP_BINARY, $binary, 'analyze', '--project=' . $fixture, '--reporting-format=short']);
+    cleanup($fixture);
+
+    if ($result['exitCode'] === 0 || substr_count($result['output'], 'error[invalid-return-statement]') !== 2 || str_contains($result['output'], 'function `validApp`')) {
+        fail('Laravel extension did not resolve app() and resolve() class-string return types: ' . $result['output']);
     }
 }
